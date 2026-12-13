@@ -2,6 +2,8 @@
 
 A static, collection-led year-end recap for any Discogs library. Rankings use distinct albums in the collection, so duplicate pressings do not inflate artist counts. No studio-discography matching or MusicBrainz setup is required.
 
+![Example Discogs Wrapped page showing collection stats, album artwork collages, and yearly artist leaders](assets/wrapped-preview.png)
+
 ## Collection inputs
 
 Use one source per build. Python 3.10+ is required; the generator uses only the standard library.
