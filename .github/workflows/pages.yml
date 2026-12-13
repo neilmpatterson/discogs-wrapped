@@ -6,6 +6,11 @@ on:
         description: Public Discogs username (leave blank to use DISCOGS_USERNAME secret)
         required: false
         type: string
+      years:
+        description: Year range (for example 2022-2026); leave blank for the last five years
+        required: false
+        default: ''
+        type: string
       include_library:
         description: Include the searchable album list and cover art in the published page
         required: true
@@ -44,13 +49,14 @@ jobs:
           DISCOGS_USERNAME: ${{ secrets.DISCOGS_USERNAME }}
           AI: ${{ inputs.ai }}
           USERNAME_INPUT: ${{ inputs.username }}
+          YEARS: ${{ inputs.years }}
           INCLUDE_LIBRARY: ${{ inputs.include_library }}
         run: |
           USERNAME="${USERNAME_INPUT:-$DISCOGS_USERNAME}"
           if [ -z "$USERNAME" ]; then echo 'Enter a public username or set DISCOGS_USERNAME.'; exit 1; fi
           EXTRA_ARGS=""
           if [ "$INCLUDE_LIBRARY" != "true" ]; then EXTRA_ARGS=--no-library; fi
-          python wrapped.py --username "$USERNAME" --ai "$AI" --out dist $EXTRA_ARGS
+          python wrapped.py --username "$USERNAME" --years "$YEARS" --ai "$AI" --out dist $EXTRA_ARGS
       - name: Set up Pages
         uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
