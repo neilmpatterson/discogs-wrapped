@@ -1,0 +1,61 @@
+name: Build and publish
+on:
+  workflow_dispatch:
+    inputs:
+      username:
+        description: Public Discogs username (leave blank to use DISCOGS_USERNAME secret)
+        required: false
+        type: string
+      include_library:
+        description: Include the searchable album list and cover art in the published page
+        required: true
+        default: true
+        type: boolean
+      ai:
+        description: Optional AI-written story
+        required: true
+        default: none
+        type: choice
+        options: [none, openai, claude]
+  push:
+    branches: [main]
+    paths: [dist/**]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build from Discogs API
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DISCOGS_USERNAME: ${{ secrets.DISCOGS_USERNAME }}
+          AI: ${{ inputs.ai }}
+          USERNAME_INPUT: ${{ inputs.username }}
+          INCLUDE_LIBRARY: ${{ inputs.include_library }}
+        run: |
+          USERNAME="${USERNAME_INPUT:-$DISCOGS_USERNAME}"
+          if [ -z "$USERNAME" ]; then echo 'Enter a public username or set DISCOGS_USERNAME.'; exit 1; fi
+          EXTRA_ARGS=""
+          if [ "$INCLUDE_LIBRARY" != "true" ]; then EXTRA_ARGS=--no-library; fi
+          python wrapped.py --username "$USERNAME" --ai "$AI" --out dist $EXTRA_ARGS
+      - name: Set up Pages
+        uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
